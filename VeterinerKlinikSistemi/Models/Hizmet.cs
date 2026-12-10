@@ -9,7 +9,7 @@ namespace VeterinerKlinikSistemi.Models
         public string Ad {  get; set; }=string.Empty;
         [ MaxLength(500)]
         public string? Aciklama {  get; set; }
-        [Column(TypeName = "decimal(10,2)]")]
+        [Column(TypeName = "decimal(10,2)")]
         public decimal Ucret {  get; set; }
         [Range(5,400)]
         public int SüreDakika { get; set; }

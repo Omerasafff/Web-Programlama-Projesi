@@ -1,0 +1,43 @@
+﻿@model IEnumerable<VeterinerKlinikSistemi.Models.Veteriner>
+
+@{
+    ViewData["Title"] = "Veterinerler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Veteriner Yönetimi</h2>
+    <a asp-action="Ekle" class="btn btn-primary">+ Yeni Veteriner Ekle</a>
+</div>
+
+<table class="table table-bordered table-striped align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>Ad Soyad</th>
+            <th>Uzmanlık Alanı</th>
+            <th>Bağlı Klinik</th>
+            <th>Telefon</th>
+            <th>E-posta</th>
+            <th style="width: 180px;">İşlemler</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var veteriner in Model)
+        {
+            <tr>
+                <td>@veteriner.AdSoyad</td>
+                <td>@veteriner.UzmanlikAlani</td>
+                <td>@(veteriner.Klinik?.Ad ?? "-")</td>
+                <td>@(veteriner.Telefon ?? "-")</td>
+                <td>@veteriner.Eposta</td>
+                <td>
+                    <a asp-action="Duzenle" asp-route-id="@veteriner.Id" class="btn btn-sm btn-warning">Düzenle</a>
+
+                    <form asp-action="Sil" asp-route-id="@veteriner.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Bu veterineri silmek istediğinize emin misiniz?');">
+                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
