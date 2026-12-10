@@ -6,7 +6,7 @@ using VeterinerKlinikSistemi.Models;
 
 namespace VeterinerKlinikSistemi.Controllers
 {
-    [Authorize(Roles = "Admin")] // Sadece Admin rolündekiler erişebilir
+    [Authorize(Roles = "Admin")]
     public class KliniklerController : Controller
     {
         private readonly ApplicationDbContext _context;

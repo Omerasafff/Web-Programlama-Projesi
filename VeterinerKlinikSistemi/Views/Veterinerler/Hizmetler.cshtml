@@ -1,0 +1,70 @@
+﻿@model VeterinerKlinikSistemi.Models.Veteriner
+
+@{
+    ViewData["Title"] = "Veteriner Hizmetleri";
+    var tumHizmetler = ViewBag.TumHizmetler as List<VeterinerKlinikSistemi.Models.Hizmet> ?? new();
+    var atanmisHizmetIdleri = Model.VeterinerHizmetler.Select(vh => vh.HizmetId).ToHashSet();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>@Model.AdSoyad - Verdiği Hizmetler</h2>
+        <span class="text-muted">Uzmanlık: @Model.UzmanlikAlani</span>
+    </div>
+    <a asp-action="Index" class="btn btn-secondary">← Veteriner Listesine Dön</a>
+</div>
+<hr />
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-white">
+                <strong>Yapabileceği Hizmetleri Seçiniz</strong>
+            </div>
+            <div class="card-body">
+                @if (!tumHizmetler.Any())
+                {
+                    <div class="alert alert-warning mb-0">
+                        Sistemde henüz tanımlı hizmet yok. Önce <a asp-controller="Hizmetler" asp-action="Ekle">Hizmetler</a> menüsünden hizmet ekleyin.
+                    </div>
+                }
+                else
+                {
+                    <form asp-action="Hizmetler" method="post">
+                        <input type="hidden" name="veterinerId" value="@Model.Id" />
+
+                        <div class="list-group mb-3">
+                            @foreach (var hizmet in tumHizmetler)
+                            {
+                                bool seciliMi = atanmisHizmetIdleri.Contains(hizmet.Id);
+
+                                <label class="list-group-item d-flex justify-content-between align-items-center" style="cursor: pointer;">
+                                    <div>
+                                        <input class="form-check-input me-2"
+                                               type="checkbox"
+                                               name="seciliHizmetIdleri"
+                                               value="@hizmet.Id"
+                                               checked="@seciliMi" />
+                                        <strong>@hizmet.Ad</strong>
+                                        <small class="text-muted d-block ms-4">@(hizmet.Aciklama ?? "")</small>
+                                    </div>
+                                    <span class="badge bg-secondary rounded-pill">
+                                        @hizmet.Ucret.ToString("N2") ₺ • @hizmet.SüreDakika dk
+                                    </span>
+                                </label>
+                            }
+                        </div>
+
+                        <button type="submit" class="btn btn-success">Değişiklikleri Kaydet</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
