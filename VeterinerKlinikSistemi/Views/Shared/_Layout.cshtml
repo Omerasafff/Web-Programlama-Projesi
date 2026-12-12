@@ -32,6 +32,18 @@
                                 <a class="nav-link text-dark" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a>
                             </li>
                         }
+                        @if (User.IsInRole("Uye"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlarım</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Randevular" asp-action="RandevuAl">Randevu Al</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Randevular" asp-action="Randevularim">Randevularım</a>
+                            </li>
+                        }
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>

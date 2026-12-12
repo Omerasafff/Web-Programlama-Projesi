@@ -1,0 +1,66 @@
+﻿@model IEnumerable<VeterinerKlinikSistemi.Models.EvcilHayvan>
+
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Evcil Hayvanlarım</h2>
+    <div>
+        <a asp-controller="Randevular" asp-action="RandevuAl" class="btn btn-success me-2">Randevu Al</a>
+        <a asp-action="Ekle" class="btn btn-primary">+ Yeni Evcil Hayvan Ekle</a>
+    </div>
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<table class="table table-bordered table-striped align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>Adı</th>
+            <th>Tür</th>
+            <th>Irk</th>
+            <th>Yaş</th>
+            <th>Kilo (kg)</th>
+            <th>Doğum Tarihi</th>
+            <th style="width: 100px;">İşlem</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="7" class="text-center text-muted py-3">
+                    Henüz kayıtlı evcil hayvanınız yok. Randevu alabilmek için önce ekleyin.
+                </td>
+            </tr>
+        }
+        else
+        {
+            @foreach (var hayvan in Model)
+            {
+                <tr>
+                    <td><strong>@hayvan.Ad</strong></td>
+                    <td>@hayvan.Tur</td>
+                    <td>@hayvan.Irk</td>
+                    <td>@hayvan.Yas</td>
+                    <td>@hayvan.Kilo</td>
+                    <td>@(hayvan.DogumTarihi.HasValue ? hayvan.DogumTarihi.Value.ToString("dd.MM.yyyy") : "-")</td>
+                    <td>
+                        <form asp-action="Sil" asp-route-id="@hayvan.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu kaydı silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>
