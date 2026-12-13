@@ -185,7 +185,65 @@ namespace VeterinerKlinikSistemi.Controllers
 
             return RedirectToAction(nameof(Randevularim));
         }
+        // ADMIN: TÜM RANDEVULARI LİSTELEME VE FİLTRELEME (GET: /Randevular/Yonetim)
+        [Authorize(Roles = "Admin")]
+        [HttpGet]
+        public async Task<IActionResult> Yonetim(string? durum, int? veterinerId)
+        {
+            var sorgu = _context.Randevular
+                .Include(r => r.EvcilHayvan)
+                .Include(r => r.Veteriner)
+                    .ThenInclude(v => v!.Klinik)
+                .Include(r => r.Hizmet)
+                .AsQueryable();
 
+            if (!string.IsNullOrEmpty(durum))
+            {
+                sorgu = sorgu.Where(r => r.Durum == durum);
+            }
+
+            if (veterinerId.HasValue)
+            {
+                sorgu = sorgu.Where(r => r.VeterinerId == veterinerId.Value);
+            }
+
+            var randevular = await sorgu
+                .OrderByDescending(r => r.RandevuTarihi)
+                .ToListAsync();
+
+            // Randevu sahibi kullanıcıların e-postalarını tek sorguda sözlüğe al
+            ViewBag.KullaniciEpostalari = await _context.Users
+                .ToDictionaryAsync(u => u.Id, u => u.Email ?? u.UserName ?? "-");
+
+            ViewBag.Veterinerler = await _context.Veterinerler.OrderBy(v => v.AdSoyad).ToListAsync();
+            ViewBag.SeciliDurum = durum;
+            ViewBag.SeciliVeterinerId = veterinerId;
+
+            return View(randevular);
+        }
+
+        // ADMIN: RANDEVU DURUMU GÜNCELLEME (POST: /Randevular/DurumGuncelle)
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DurumGuncelle(int id, string yeniDurum, string? durum, int? veterinerId)
+        {
+            var gecerliDurumlar = new[] { "Beklemede", "Onaylandı", "Tamamlandı", "İptal Edildi" };
+            if (!gecerliDurumlar.Contains(yeniDurum))
+            {
+                TempData["Hata"] = "Geçersiz randevu durumu.";
+                return RedirectToAction(nameof(Yonetim), new { durum, veterinerId });
+            }
+
+            var randevu = await _context.Randevular.FindAsync(id);
+            if (randevu == null) return NotFound();
+
+            randevu.Durum = yeniDurum;
+            await _context.SaveChangesAsync();
+
+            TempData["Basari"] = $"#{randevu.Id} numaralı randevunun durumu '{yeniDurum}' olarak güncellendi.";
+            return RedirectToAction(nameof(Yonetim), new { durum, veterinerId });
+        }
         private async Task DropdownlariDoldur(string userId)
         {
             ViewBag.Hayvanlar = await _context.EvcilHayvanlar

@@ -1,0 +1,157 @@
+﻿@model IEnumerable<VeterinerKlinikSistemi.Models.Randevu>
+
+@{
+    ViewData["Title"] = "Randevu Yönetimi";
+    var epostalar = ViewBag.KullaniciEpostalari as Dictionary<string, string> ?? new();
+    var veterinerler = ViewBag.Veterinerler as List<VeterinerKlinikSistemi.Models.Veteriner> ?? new();
+    string? seciliDurum = ViewBag.SeciliDurum as string;
+    int? seciliVetId = ViewBag.SeciliVeterinerId as int?;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Randevu Yönetimi</h2>
+    <span class="badge bg-dark fs-6">Toplam: @Model.Count() Randevu</span>
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<!-- Filtreleme Paneli -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Yonetim" method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Duruma Göre Filtrele</label>
+                <select name="durum" class="form-select">
+                    <option value="">-- Tüm Durumlar --</option>
+                    <option value="Beklemede" selected="@(seciliDurum == "Beklemede")">Beklemede</option>
+                    <option value="Onaylandı" selected="@(seciliDurum == "Onaylandı")">Onaylandı</option>
+                    <option value="Tamamlandı" selected="@(seciliDurum == "Tamamlandı")">Tamamlandı</option>
+                    <option value="İptal Edildi" selected="@(seciliDurum == "İptal Edildi")">İptal Edildi</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Veterinere Göre Filtrele</label>
+                <select name="veterinerId" class="form-select">
+                    <option value="">-- Tüm Veterinerler --</option>
+                    @foreach (var v in veterinerler)
+                    {
+                        <option value="@v.Id" selected="@(seciliVetId == v.Id)">@v.AdSoyad (@v.UzmanlikAlani)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Filtrele</button>
+                <a asp-action="Yonetim" class="btn btn-outline-secondary">Temizle</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Randevu Tablosu -->
+<div class="table-responsive">
+    <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Tarih & Saat</th>
+                <th>Üye (E-posta)</th>
+                <th>Evcil Hayvan</th>
+                <th>Veteriner / Klinik</th>
+                <th>Hizmet</th>
+                <th>Not</th>
+                <th>Durum</th>
+                <th style="width: 240px;">Durum Güncelle</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">
+                        Seçilen kriterlere uygun randevu bulunamadı.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var r in Model)
+                {
+                    string sahipEposta = (r.EvcilHayvan != null && epostalar.TryGetValue(r.EvcilHayvan.SahipId, out var mail))
+                        ? mail : "-";
+
+                    string rozet = r.Durum switch
+                    {
+                        "Onaylandı" => "bg-success",
+                        "Tamamlandı" => "bg-primary",
+                        "İptal Edildi" => "bg-danger",
+                        _ => "bg-warning text-dark"
+                    };
+
+                    <tr>
+                        <td><strong>@r.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</strong></td>
+                        <td><small>@sahipEposta</small></td>
+                        <td>
+                            <strong>@(r.EvcilHayvan?.Ad ?? "-")</strong><br />
+                            <small class="text-muted">@(r.EvcilHayvan?.Tur) / @(r.EvcilHayvan?.Irk)</small>
+                        </td>
+                        <td>
+                            @(r.Veteriner?.AdSoyad ?? "-")<br />
+                            <small class="text-muted">@(r.Veteriner?.Klinik?.Ad ?? "-")</small>
+                        </td>
+                        <td>
+                            @(r.Hizmet?.Ad ?? "-")<br />
+                            <small class="text-muted">@(r.Hizmet != null ? r.Hizmet.Ucret.ToString("N2") + " ₺" : "")</small>
+                        </td>
+                        <td><small>@(string.IsNullOrWhiteSpace(r.Notlar) ? "-" : r.Notlar)</small></td>
+                        <td><span class="badge @rozet">@r.Durum</span></td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @if (r.Durum != "Onaylandı" && r.Durum != "Tamamlandı")
+                                {
+                                    <form asp-action="DurumGuncelle" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="yeniDurum" value="Onaylandı" />
+                                        <input type="hidden" name="durum" value="@seciliDurum" />
+                                        <input type="hidden" name="veterinerId" value="@seciliVetId" />
+                                        <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                    </form>
+                                }
+
+                                @if (r.Durum == "Onaylandı")
+                                {
+                                    <form asp-action="DurumGuncelle" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="yeniDurum" value="Tamamlandı" />
+                                        <input type="hidden" name="durum" value="@seciliDurum" />
+                                        <input type="hidden" name="veterinerId" value="@seciliVetId" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Tamamla</button>
+                                    </form>
+                                }
+
+                                @if (r.Durum != "İptal Edildi" && r.Durum != "Tamamlandı")
+                                {
+                                    <form asp-action="DurumGuncelle" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="yeniDurum" value="İptal Edildi" />
+                                        <input type="hidden" name="durum" value="@seciliDurum" />
+                                        <input type="hidden" name="veterinerId" value="@seciliVetId" />
+                                        <button type="submit" class="btn btn-sm btn-danger">İptal</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

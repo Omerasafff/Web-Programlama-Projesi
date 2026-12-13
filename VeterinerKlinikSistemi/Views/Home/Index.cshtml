@@ -1,8 +1,134 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Ana Sayfa";
+    var sonBekleyenler = ViewBag.SonBekleyenler as List<VeterinerKlinikSistemi.Models.Randevu>;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<!-- Üst Karşılama Alanı -->
+<div class="p-4 p-md-5 mb-4 rounded-3 bg-light border shadow-sm">
+    <div class="container-fluid py-2">
+        <h1 class="display-6 fw-bold">Veteriner Klinik Yönetim ve Randevu Sistemi</h1>
+        <p class="col-md-9 fs-5 text-muted">
+            Evcil dostlarınızın sağlık takibini yapın, uzman veteriner hekimlerin çalışma saatlerine göre online randevunuzu saniyeler içinde oluşturun.
+        </p>
+
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-controller="Randevular" asp-action="Yonetim" class="btn btn-primary btn-lg">
+                    Randevuları Yönet
+                    @if ((int)(ViewBag.BekleyenRandevu ?? 0) > 0)
+                    {
+                        <span class="badge bg-warning text-dark ms-1">@ViewBag.BekleyenRandevu</span>
+                    }
+                </a>
+                <a asp-controller="Veterinerler" asp-action="Index" class="btn btn-outline-dark btn-lg">Veterinerler</a>
+                <a asp-controller="Klinikler" asp-action="Index" class="btn btn-outline-secondary btn-lg">Klinikler</a>
+            }
+            else if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
+                <a asp-controller="Randevular" asp-action="RandevuAl" class="btn btn-success btn-lg">Hemen Randevu Al</a>
+                <a asp-controller="EvcilHayvanlar" asp-action="Index" class="btn btn-outline-primary btn-lg">Evcil Hayvanlarım</a>
+                <a asp-controller="Randevular" asp-action="Randevularim" class="btn btn-outline-secondary btn-lg">Randevularım</a>
+            }
+            else
+            {
+                <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-success btn-lg">Üye Ol</a>
+                <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-primary btn-lg">Giriş Yap</a>
+            }
+        </div>
+    </div>
 </div>
+
+<!-- İstatistik Kartları -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="card-title text-uppercase opacity-75">Toplam Klinik</h6>
+                <h2 class="display-5 fw-bold mb-0">@ViewBag.ToplamKlinik</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-white bg-success shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="card-title text-uppercase opacity-75">Veteriner Hekim</h6>
+                <h2 class="display-5 fw-bold mb-0">@ViewBag.ToplamVeteriner</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-white bg-info shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="card-title text-uppercase opacity-75">Sunulan Hizmet</h6>
+                <h2 class="display-5 fw-bold mb-0">@ViewBag.ToplamHizmet</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-dark bg-warning shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="card-title text-uppercase opacity-75">Toplam Randevu</h6>
+                <h2 class="display-5 fw-bold mb-0">@ViewBag.ToplamRandevu</h2>
+                @if (User.IsInRole("Admin"))
+                {
+                    <small class="fw-semibold">@ViewBag.BekleyenRandevu onay bekliyor</small>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sadece Admin'e Özel: Onay Bekleyen Son Randevular -->
+@if (User.IsInRole("Admin") && sonBekleyenler != null)
+{
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <strong>Onay Bekleyen Yaklaşan Randevular</strong>
+            <a asp-controller="Randevular" asp-action="Yonetim" asp-route-durum="Beklemede" class="btn btn-sm btn-outline-light">
+                Tümünü Gör →
+            </a>
+        </div>
+        <div class="card-body p-0">
+            @if (!sonBekleyenler.Any())
+            {
+                <p class="text-muted text-center py-3 mb-0">Şu an onay bekleyen randevu bulunmuyor.</p>
+            }
+            else
+            {
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tarih & Saat</th>
+                            <th>Evcil Hayvan</th>
+                            <th>Veteriner</th>
+                            <th>Hizmet</th>
+                            <th style="width: 110px;">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in sonBekleyenler)
+                        {
+                            <tr>
+                                <td><strong>@r.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</strong></td>
+                                <td>@(r.EvcilHayvan?.Ad ?? "-")</td>
+                                <td>@(r.Veteriner?.AdSoyad ?? "-")</td>
+                                <td>@(r.Hizmet?.Ad ?? "-")</td>
+                                <td>
+                                    <form asp-controller="Randevular" asp-action="DurumGuncelle" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="yeniDurum" value="Onaylandı" />
+                                        <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+}
