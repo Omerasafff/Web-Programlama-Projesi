@@ -1,0 +1,59 @@
+﻿@model IEnumerable<VeterinerKlinikSistemi.Models.Klinik>
+
+@{
+    ViewData["Title"] = "Kliniklerimiz";
+    var vetSayilari = ViewBag.VeterinerSayilari as Dictionary<int, int> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>Kliniklerimiz</h2>
+        <p class="text-muted mb-0">Size en yakın veteriner kliniğimizi ve çalışma saatlerini inceleyebilirsiniz.</p>
+    </div>
+    <a asp-controller="Randevular" asp-action="RandevuAl" class="btn btn-success">Randevu Al</a>
+</div>
+<hr />
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz kayıtlı klinik bulunmamaktadır.</div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var klinik in Model)
+        {
+            int vetSayisi = vetSayilari.TryGetValue(klinik.Id, out var sayi) ? sayi : 0;
+
+            <div class="col-md-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">@klinik.Ad</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-2"><strong>Adres:</strong> @klinik.Adres</p>
+                        <p class="mb-2"><strong>Telefon:</strong> @(string.IsNullOrWhiteSpace(klinik.Telefon) ? "-" : klinik.Telefon)</p>
+                        <p class="mb-2">
+                            <strong>Çalışma Saatleri:</strong>
+                            <span class="badge bg-light text-dark border">
+                                @klinik.AcilisSaati.ToString(@"hh\:mm") - @klinik.KapanisSaati.ToString(@"hh\:mm")
+                            </span>
+                        </p>
+                        <p class="mb-0">
+                            <strong>Kadro:</strong>
+                            <span class="badge bg-info text-dark">@vetSayisi Veteriner Hekim</span>
+                        </p>
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-between">
+                        <a asp-action="Veterinerler" asp-route-klinikId="@klinik.Id" class="btn btn-sm btn-outline-primary">
+                            Veterinerleri Gör
+                        </a>
+                        <a asp-controller="Randevular" asp-action="RandevuAl" class="btn btn-sm btn-success">
+                            Randevu Al
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

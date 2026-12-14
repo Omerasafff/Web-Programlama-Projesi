@@ -1,27 +1,14 @@
 ﻿@{
     ViewData["Title"] = "Randevu Al";
     var hayvanlar = ViewBag.Hayvanlar as List<VeterinerKlinikSistemi.Models.EvcilHayvan> ?? new();
-    var veterinerler = ViewBag.Veterinerler as List<VeterinerKlinikSistemi.Models.Veteriner> ?? new();
-    var hizmetler = ViewBag.Hizmetler as List<VeterinerKlinikSistemi.Models.Hizmet> ?? new();
-
-    string GunAdi(DayOfWeek gun) => gun switch
-    {
-        DayOfWeek.Monday => "Pazartesi",
-        DayOfWeek.Tuesday => "Salı",
-        DayOfWeek.Wednesday => "Çarşamba",
-        DayOfWeek.Thursday => "Perşembe",
-        DayOfWeek.Friday => "Cuma",
-        DayOfWeek.Saturday => "Cumartesi",
-        DayOfWeek.Sunday => "Pazar",
-        _ => gun.ToString()
-    };
+    var klinikler = ViewBag.Klinikler as List<VeterinerKlinikSistemi.Models.Klinik> ?? new();
 }
 
 <h2>Yeni Randevu Al</h2>
 <hr />
 
 <div class="row">
-    <!-- Sol Taraf: Randevu Formu -->
+    <!-- Sol Taraf: Dinamik Randevu Formu -->
     <div class="col-md-7 mb-4">
         <div class="card shadow-sm">
             <div class="card-body">
@@ -29,7 +16,7 @@
                     <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
                     <div class="mb-3">
-                        <label class="form-label">Evcil Hayvanınız</label>
+                        <label class="form-label">1. Evcil Hayvanınız</label>
                         <select name="evcilHayvanId" class="form-select" required>
                             <option value="">-- Evcil Hayvan Seçiniz --</option>
                             @foreach (var h in hayvanlar)
@@ -40,36 +27,39 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Veteriner Hekim</label>
-                        <select id="veterinerSelect" name="veterinerId" class="form-select" required>
-                            <option value="">-- Veteriner Seçiniz --</option>
-                            @foreach (var v in veterinerler)
+                        <label class="form-label">2. Klinik Seçiniz</label>
+                        <select id="klinikSelect" class="form-select" required>
+                            <option value="">-- Önce Klinik Seçiniz --</option>
+                            @foreach (var k in klinikler)
                             {
-                                <option value="@v.Id">@v.AdSoyad (@v.UzmanlikAlani - @(v.Klinik?.Ad ?? "Klinik"))</option>
+                                <option value="@k.Id">@k.Ad (@k.AcilisSaati.ToString(@"hh\:mm") - @k.KapanisSaati.ToString(@"hh\:mm"))</option>
                             }
                         </select>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Alınacak Hizmet</label>
-                        <select name="hizmetId" class="form-select" required>
-                            <option value="">-- Hizmet Seçiniz --</option>
-                            @foreach (var hz in hizmetler)
-                            {
-                                <option value="@hz.Id">@hz.Ad (@hz.SüreDakika dk - @hz.Ucret.ToString("N2") ₺)</option>
-                            }
+                        <label class="form-label">3. Veteriner Hekim</label>
+                        <select id="veterinerSelect" name="veterinerId" class="form-select" disabled required>
+                            <option value="">-- Önce Klinik Seçiniz --</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">4. Alınacak Hizmet</label>
+                        <select id="hizmetSelect" name="hizmetId" class="form-select" disabled required>
+                            <option value="">-- Önce Veteriner Seçiniz --</option>
                         </select>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Randevu Tarihi</label>
+                            <label class="form-label">5. Randevu Tarihi</label>
                             <input type="date" name="tarih" value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")"
                                    min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Randevu Saati</label>
+                            <label class="form-label">6. Randevu Saati</label>
                             <input type="time" name="saat" value="10:00" class="form-control" required />
                         </div>
                     </div>
@@ -87,64 +77,16 @@
         </div>
     </div>
 
-    <!-- Sağ Taraf: Seçilen Veterinerin Çalışma Saatleri ve Hizmetleri -->
+    <!-- Sağ Taraf: AJAX ile Gelen Veteriner Bilgileri -->
     <div class="col-md-5">
         <div class="card shadow-sm border-info">
             <div class="card-header bg-info text-white">
                 <strong>Veteriner Çalışma Saatleri & Hizmetler</strong>
             </div>
-            <div class="card-body">
-                <p id="secimUyarisi" class="text-muted mb-0">
-                    Çalışma günlerini ve verdiği hizmetleri görmek için soldan bir veteriner hekim seçiniz.
+            <div class="card-body" id="veterinerBilgiAlani">
+                <p class="text-muted mb-0">
+                    Çalışma günlerini ve verdiği hizmetleri görmek için soldan önce klinik, ardından veteriner hekim seçiniz.
                 </p>
-
-                @foreach (var v in veterinerler)
-                {
-                    <div id="vet-detay-@v.Id" class="vet-detay-kutu d-none">
-                        <h5 class="mb-1">@v.AdSoyad</h5>
-                        <small class="text-muted d-block mb-3">@v.UzmanlikAlani • @(v.Klinik?.Ad ?? "-")</small>
-
-                        <h6>Çalışma Saatleri</h6>
-                        @if (!v.Musaitlikler.Any())
-                        {
-                            <div class="alert alert-warning py-2 small">
-                                Bu veteriner için henüz çalışma saati tanımlanmamış.
-                            </div>
-                        }
-                        else
-                        {
-                            <ul class="list-group list-group-flush mb-3">
-                                @foreach (var m in v.Musaitlikler.OrderBy(x => x.Gun == DayOfWeek.Sunday ? 7 : (int)x.Gun).ThenBy(x => x.BaslangicSaati))
-                                {
-                                    <li class="list-group-item d-flex justify-content-between px-0 py-1">
-                                        <span>@GunAdi(m.Gun)</span>
-                                        <span class="badge bg-light text-dark border">
-                                            @m.BaslangicSaati.ToString(@"hh\:mm") - @m.BitisSaati.ToString(@"hh\:mm")
-                                        </span>
-                                    </li>
-                                }
-                            </ul>
-                        }
-
-                        <h6>Verdiği Hizmetler</h6>
-                        @if (!v.VeterinerHizmetler.Any())
-                        {
-                            <p class="text-muted small mb-0">Atanmış hizmet bulunmuyor.</p>
-                        }
-                        else
-                        {
-                            <div class="d-flex flex-wrap gap-1">
-                                @foreach (var vh in v.VeterinerHizmetler)
-                                {
-                                    if (vh.Hizmet != null)
-                                    {
-                                        <span class="badge bg-secondary">@vh.Hizmet.Ad (@vh.Hizmet.SüreDakika dk)</span>
-                                    }
-                                }
-                            </div>
-                        }
-                    </div>
-                }
             </div>
         </div>
     </div>
@@ -152,24 +94,123 @@
 
 @section Scripts {
     <script>
-        const vetSelect = document.getElementById("veterinerSelect");
-        const uyari = document.getElementById("secimUyarisi");
-        const kutular = document.querySelectorAll(".vet-detay-kutu");
+        const klinikSelect = document.getElementById("klinikSelect");
+        const veterinerSelect = document.getElementById("veterinerSelect");
+        const hizmetSelect = document.getElementById("hizmetSelect");
+        const bilgiAlani = document.getElementById("veterinerBilgiAlani");
 
-        function veterinerBilgisiGoster() {
-            kutular.forEach(k => k.classList.add("d-none"));
-            const seciliId = vetSelect.value;
-
-            if (seciliId) {
-                uyari.classList.add("d-none");
-                const aktifKutu = document.getElementById("vet-detay-" + seciliId);
-                if (aktifKutu) aktifKutu.classList.remove("d-none");
-            } else {
-                uyari.classList.remove("d-none");
-            }
+        function bilgiAlaniniSifirla(mesaj) {
+            bilgiAlani.innerHTML = `<p class="text-muted mb-0">${mesaj}</p>`;
         }
 
-        vetSelect.addEventListener("change", veterinerBilgisiGoster);
-        veterinerBilgisiGoster(); // Hata sonrası sayfa geri dönerse seçili veterineri açık tutar
+        // 1. Klinik değiştiğinde o kliniğin veterinerlerini AJAX ile getir
+        klinikSelect.addEventListener("change", async function () {
+            const klinikId = this.value;
+
+            // Alt dropdown'ları sıfırla
+            veterinerSelect.innerHTML = '<option value="">Yükleniyor...</option>';
+            veterinerSelect.disabled = true;
+            hizmetSelect.innerHTML = '<option value="">-- Önce Veteriner Seçiniz --</option>';
+            hizmetSelect.disabled = true;
+            bilgiAlaniniSifirla("Çalışma saatlerini görmek için veteriner hekim seçiniz.");
+
+            if (!klinikId) {
+                veterinerSelect.innerHTML = '<option value="">-- Önce Klinik Seçiniz --</option>';
+                return;
+            }
+
+            try {
+                const cevap = await fetch(`/Randevular/KlinigeGoreVeterinerler?klinikId=${klinikId}`);
+                const veterinerler = await cevap.json();
+
+                if (veterinerler.length === 0) {
+                    veterinerSelect.innerHTML = '<option value="">Bu klinikte kayıtlı veteriner yok</option>';
+                    return;
+                }
+
+                veterinerSelect.innerHTML = '<option value="">-- Veteriner Seçiniz --</option>';
+                veterinerler.forEach(v => {
+                    const option = document.createElement("option");
+                    option.value = v.id;
+                    option.textContent = `${v.adSoyad} (${v.uzmanlikAlani})`;
+                    veterinerSelect.appendChild(option);
+                });
+                veterinerSelect.disabled = false;
+            } catch {
+                veterinerSelect.innerHTML = '<option value="">Veterinerler yüklenemedi</option>';
+            }
+        });
+
+        // 2. Veteriner değiştiğinde sadece onun hizmetlerini ve çalışma saatlerini getir
+        veterinerSelect.addEventListener("change", async function () {
+            const veterinerId = this.value;
+
+            hizmetSelect.innerHTML = '<option value="">Yükleniyor...</option>';
+            hizmetSelect.disabled = true;
+
+            if (!veterinerId) {
+                hizmetSelect.innerHTML = '<option value="">-- Önce Veteriner Seçiniz --</option>';
+                bilgiAlaniniSifirla("Çalışma saatlerini görmek için veteriner hekim seçiniz.");
+                return;
+            }
+
+            try {
+                const cevap = await fetch(`/Randevular/VeterinerBilgileriGetir?veterinerId=${veterinerId}`);
+                const veri = await cevap.json();
+
+                // Hizmet dropdown'ını doldur
+                if (veri.hizmetler.length === 0) {
+                    hizmetSelect.innerHTML = '<option value="">Bu veterinere atanmış hizmet yok</option>';
+                } else {
+                    hizmetSelect.innerHTML = '<option value="">-- Hizmet Seçiniz --</option>';
+                    veri.hizmetler.forEach(h => {
+                        const option = document.createElement("option");
+                        option.value = h.id;
+                        option.textContent = `${h.ad} (${h.sureDakika} dk - ${Number(h.ucret).toFixed(2)} ₺)`;
+                        hizmetSelect.appendChild(option);
+                    });
+                    hizmetSelect.disabled = false;
+                }
+
+                // Sağdaki bilgi kartını oluştur
+                let musaitlikHtml = "";
+                if (veri.musaitlikler.length === 0) {
+                    musaitlikHtml = '<div class="alert alert-warning py-2 small">Bu veteriner için henüz çalışma saati tanımlanmamış.</div>';
+                } else {
+                    musaitlikHtml = '<ul class="list-group list-group-flush mb-3">';
+                    veri.musaitlikler.forEach(m => {
+                        musaitlikHtml += `
+                                    <li class="list-group-item d-flex justify-content-between px-0 py-1">
+                                        <span>${m.gunAdi}</span>
+                                        <span class="badge bg-light text-dark border">${m.baslangic} - ${m.bitis}</span>
+                                    </li>`;
+                    });
+                    musaitlikHtml += '</ul>';
+                }
+
+                let hizmetRozetHtml = "";
+                if (veri.hizmetler.length === 0) {
+                    hizmetRozetHtml = '<p class="text-muted small mb-0">Atanmış hizmet bulunmuyor.</p>';
+                } else {
+                    hizmetRozetHtml = '<div class="d-flex flex-wrap gap-1">';
+                    veri.hizmetler.forEach(h => {
+                        hizmetRozetHtml += `<span class="badge bg-secondary">${h.ad} (${h.sureDakika} dk)</span>`;
+                    });
+                    hizmetRozetHtml += '</div>';
+                }
+
+                bilgiAlani.innerHTML = `
+                            <h5 class="mb-1">${veri.adSoyad}</h5>
+                            <small class="text-muted d-block mb-3">${veri.uzmanlikAlani} • ${veri.klinikAdi}</small>
+                            <h6>Çalışma Saatleri</h6>
+                            ${musaitlikHtml}
+                            <h6>Verdiği Hizmetler</h6>
+                            ${hizmetRozetHtml}
+                        `;
+            } catch {
+                hizmetSelect.innerHTML = '<option value="">Bilgiler yüklenemedi</option>';
+                bilgiAlaniniSifirla("Veteriner bilgileri alınırken bir hata oluştu.");
+            }
+        });
     </script>
 }

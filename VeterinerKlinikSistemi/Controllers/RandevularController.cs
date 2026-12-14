@@ -244,20 +244,93 @@ namespace VeterinerKlinikSistemi.Controllers
             TempData["Basari"] = $"#{randevu.Id} numaralı randevunun durumu '{yeniDurum}' olarak güncellendi.";
             return RedirectToAction(nameof(Yonetim), new { durum, veterinerId });
         }
+        // AJAX: SEÇİLEN KLİNİĞİN VETERİNERLERİNİ GETİR (GET: /Randevular/KlinigeGoreVeterinerler?klinikId=1)
+        [HttpGet]
+        public async Task<IActionResult> KlinigeGoreVeterinerler(int klinikId)
+        {
+            var veterinerler = await _context.Veterinerler
+                .Where(v => v.KlinikId == klinikId)
+                .OrderBy(v => v.AdSoyad)
+                .Select(v => new
+                {
+                    id = v.Id,
+                    adSoyad = v.AdSoyad,
+                    uzmanlikAlani = v.UzmanlikAlani
+                })
+                .ToListAsync();
+
+            return Json(veterinerler);
+        }
+
+        // AJAX: SEÇİLEN VETERİNERİN HİZMETLERİNİ VE ÇALIŞMA SAATLERİNİ GETİR (GET: /Randevular/VeterinerBilgileriGetir?veterinerId=1)
+        [HttpGet]
+        public async Task<IActionResult> VeterinerBilgileriGetir(int veterinerId)
+        {
+            var veteriner = await _context.Veterinerler
+                .Include(v => v.Klinik)
+                .Include(v => v.VeterinerHizmetler)
+                    .ThenInclude(vh => vh.Hizmet)
+                .Include(v => v.Musaitlikler)
+                .FirstOrDefaultAsync(v => v.Id == veterinerId);
+
+            if (veteriner == null) return NotFound();
+
+            string GunAdi(DayOfWeek gun) => gun switch
+            {
+                DayOfWeek.Monday => "Pazartesi",
+                DayOfWeek.Tuesday => "Salı",
+                DayOfWeek.Wednesday => "Çarşamba",
+                DayOfWeek.Thursday => "Perşembe",
+                DayOfWeek.Friday => "Cuma",
+                DayOfWeek.Saturday => "Cumartesi",
+                DayOfWeek.Sunday => "Pazar",
+                _ => gun.ToString()
+            };
+
+            // Sadece bu veterinerin verdiği hizmetler
+            var hizmetler = veteriner.VeterinerHizmetler
+                .Where(vh => vh.Hizmet != null)
+                .Select(vh => new
+                {
+                    id = vh.Hizmet!.Id,
+                    ad = vh.Hizmet.Ad,
+                    sureDakika = vh.Hizmet.SüreDakika,
+                    ucret = vh.Hizmet.Ucret
+                })
+                .OrderBy(h => h.ad)
+                .ToList();
+
+            // Pazartesi'den Pazar'a sıralı çalışma saatleri
+            var musaitlikler = veteriner.Musaitlikler
+                .OrderBy(m => m.Gun == DayOfWeek.Sunday ? 7 : (int)m.Gun)
+                .ThenBy(m => m.BaslangicSaati)
+                .Select(m => new
+                {
+                    gunAdi = GunAdi(m.Gun),
+                    baslangic = m.BaslangicSaati.ToString(@"hh\:mm"),
+                    bitis = m.BitisSaati.ToString(@"hh\:mm")
+                })
+                .ToList();
+
+            return Json(new
+            {
+                adSoyad = veteriner.AdSoyad,
+                uzmanlikAlani = veteriner.UzmanlikAlani,
+                klinikAdi = veteriner.Klinik?.Ad ?? "-",
+                hizmetler,
+                musaitlikler
+            });
+        }
+
         private async Task DropdownlariDoldur(string userId)
         {
             ViewBag.Hayvanlar = await _context.EvcilHayvanlar
                 .Where(e => e.SahipId == userId)
                 .ToListAsync();
 
-            ViewBag.Veterinerler = await _context.Veterinerler
-                .Include(v => v.Klinik)
-                .Include(v => v.Musaitlikler)
-                .Include(v => v.VeterinerHizmetler)
-                    .ThenInclude(vh => vh.Hizmet)
+            ViewBag.Klinikler = await _context.Klinikler
+                .OrderBy(k => k.Ad)
                 .ToListAsync();
-
-            ViewBag.Hizmetler = await _context.Hizmetler.ToListAsync();
         }
     }
 }
