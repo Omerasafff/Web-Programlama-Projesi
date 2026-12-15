@@ -69,13 +69,61 @@ namespace VeterinerKlinikSistemi.Controllers
             }
             return View(model);
         }
+        // ÜYE OL SAYFASI (GET: /Account/KayitOl)
+        [HttpGet]
+        public IActionResult KayitOl()
+        {
+            return View();
+        }
 
-        // ÇIKIŞ İŞLEMİ
+        // ÜYE OL İŞLEMİ (POST: /Account/KayitOl)
         [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> KayitOl(string email, string password, string confirmPassword)
+        {
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+            {
+                ModelState.AddModelError("", "E-posta ve şifre alanları zorunludur.");
+                return View();
+            }
+
+            if (password != confirmPassword)
+            {
+                ModelState.AddModelError("", "Şifreler birbiriyle uyuşmuyor.");
+                return View();
+            }
+
+            var user = new IdentityUser
+            {
+                UserName = email.Trim(),
+                Email = email.Trim(),
+                EmailConfirmed = true
+            };
+
+            var sonuc = await _userManager.CreateAsync(user, password);
+            if (sonuc.Succeeded)
+            {
+                // Yeni kayıt olan her kullanıcıya otomatik "Uye" rolü ata
+                await _userManager.AddToRoleAsync(user, "Uye");
+                await _signInManager.SignInAsync(user, isPersistent: false);
+                return RedirectToAction("Index", "Home");
+            }
+
+            foreach (var hata in sonuc.Errors)
+            {
+                ModelState.AddModelError("", hata.Description);
+            }
+
+            return View();
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Cikis()
         {
             await _signInManager.SignOutAsync();
             return RedirectToAction("Index", "Home");
         }
+
+
     }
 }

@@ -1,0 +1,58 @@
+﻿@model VeterinerKlinikSistemi.Models.AsiKaydi
+
+@{
+    ViewData["Title"] = "Aşı Kaydı Ekle";
+}
+
+<h2>Yeni Aşı Kaydı Ekle</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Ekle" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="EvcilHayvanId" class="form-label">Evcil Hayvan</label>
+                <select asp-for="EvcilHayvanId" asp-items="ViewBag.HayvanSelect" class="form-select">
+                    <option value="">-- Evcil Hayvan Seçiniz --</option>
+                </select>
+                <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="AsiAdi" class="form-label">Aşı Adı</label>
+                <input asp-for="AsiAdi" class="form-control" placeholder="Örn: Kuduz, Karma Aşı, İç-Dış Parazit" />
+                <span asp-validation-for="AsiAdi" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="UygulamaTarihi" class="form-label">Yapıldığı Tarih</label>
+                    <input asp-for="UygulamaTarihi" type="date" class="form-control"
+                           value="@Model.UygulamaTarihi.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="UygulamaTarihi" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="SonrakiTarih" class="form-label">Sonraki Doz Tarihi (Opsiyonel)</label>
+                    <input asp-for="SonrakiTarih" type="date" class="form-control" />
+                    <span asp-validation-for="SonrakiTarih" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Notlar" class="form-label">Notlar</label>
+                <textarea asp-for="Notlar" class="form-control" rows="2"></textarea>
+                <span asp-validation-for="Notlar" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -22,5 +22,7 @@ namespace VeterinerKlinikSistemi.Models
 
         [MaxLength(500)]
         public string? Notlar { get; set; }
+        [MaxLength(1000)]
+        public string? MuayeneNotu { get; set; }
     }
 }

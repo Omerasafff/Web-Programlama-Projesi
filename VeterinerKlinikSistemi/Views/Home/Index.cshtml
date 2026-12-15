@@ -24,16 +24,22 @@
                 <a asp-controller="Veterinerler" asp-action="Index" class="btn btn-outline-dark btn-lg">Veterinerler</a>
                 <a asp-controller="Klinikler" asp-action="Index" class="btn btn-outline-secondary btn-lg">Klinikler</a>
             }
+            else if (User.IsInRole("Veteriner"))
+            {
+                <a asp-controller="VeterinerPanel" asp-action="Index" class="btn btn-primary btn-lg">Veteriner Paneli</a>
+                <a asp-controller="Home" asp-action="Klinikler" class="btn btn-outline-secondary btn-lg">Kliniklerimiz</a>
+            }
             else if (User.Identity != null && User.Identity.IsAuthenticated)
             {
                 <a asp-controller="Randevular" asp-action="RandevuAl" class="btn btn-success btn-lg">Hemen Randevu Al</a>
                 <a asp-controller="EvcilHayvanlar" asp-action="Index" class="btn btn-outline-primary btn-lg">Evcil Hayvanlarım</a>
+                <a asp-controller="AsiKayitlari" asp-action="Index" class="btn btn-outline-info btn-lg">Aşı Kayıtlarım</a>
                 <a asp-controller="Randevular" asp-action="Randevularim" class="btn btn-outline-secondary btn-lg">Randevularım</a>
             }
             else
             {
-                <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-success btn-lg">Üye Ol</a>
-                <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-primary btn-lg">Giriş Yap</a>
+                <a asp-controller="Account" asp-action="Kayit" class="btn btn-success btn-lg">Üye Ol</a>
+                <a asp-controller="Account" asp-action="Giris" class="btn btn-outline-primary btn-lg">Giriş Yap</a>
             }
         </div>
     </div>

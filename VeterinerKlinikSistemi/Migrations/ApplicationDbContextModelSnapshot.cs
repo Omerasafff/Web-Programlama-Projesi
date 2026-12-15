@@ -313,7 +313,7 @@ namespace VeterinerKlinikSistemi.Migrations
                         .HasColumnType("integer");
 
                     b.Property<decimal>("Ucret")
-                        .HasColumnType("decimal(10,2)]");
+                        .HasColumnType("decimal(10,2)");
 
                     b.HasKey("Id");
 
@@ -371,6 +371,10 @@ namespace VeterinerKlinikSistemi.Migrations
 
                     b.Property<int>("HizmetId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("MuayeneNotu")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<string>("Notlar")
                         .HasMaxLength(500)

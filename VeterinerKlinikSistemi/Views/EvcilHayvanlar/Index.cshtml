@@ -54,8 +54,10 @@
                     <td>@hayvan.Kilo</td>
                     <td>@(hayvan.DogumTarihi.HasValue ? hayvan.DogumTarihi.Value.ToString("dd.MM.yyyy") : "-")</td>
                     <td>
+                        <a asp-action="Duzenle" asp-route-id="@hayvan.Id" class="btn btn-sm btn-warning me-1">Düzenle</a>
+                        <a asp-controller="AsiKayitlari" asp-action="Index" asp-route-hayvanId="@hayvan.Id" class="btn btn-sm btn-info text-dark me-1">Aşılar</a>
                         <form asp-action="Sil" asp-route-id="@hayvan.Id" method="post" class="d-inline"
-                              onsubmit="return confirm('Bu kaydı silmek istediğinize emin misiniz?');">
+                              onsubmit="return confirm('Bu evcil hayvanı silmek istediğinize emin misiniz?');">
                             <button type="submit" class="btn btn-sm btn-danger">Sil</button>
                         </form>
                     </td>

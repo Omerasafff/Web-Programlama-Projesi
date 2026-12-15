@@ -37,6 +37,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return View();
         }
 
+
         // EKLEME İŞLEMİ (POST: /EvcilHayvanlar/Ekle)
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -63,6 +64,58 @@ namespace VeterinerKlinikSistemi.Controllers
             }
 
             return View(evcilHayvan);
+        }
+        // DÜZENLEME SAYFASI (GET: /EvcilHayvanlar/Duzenle/5)
+        [HttpGet]
+        public async Task<IActionResult> Duzenle(int id)
+        {
+            var userId = _userManager.GetUserId(User);
+            var hayvan = await _context.EvcilHayvanlar
+                .FirstOrDefaultAsync(e => e.Id == id && e.SahipId == userId);
+
+            if (hayvan == null)
+            {
+                return NotFound();
+            }
+
+            return View(hayvan);
+        }
+
+        // DÜZENLEME İŞLEMİ (POST: /EvcilHayvanlar/Duzenle/5)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Duzenle(int id, EvcilHayvan guncelHayvan)
+        {
+            if (id != guncelHayvan.Id) return BadRequest();
+
+            var userId = _userManager.GetUserId(User);
+            var mevcutHayvan = await _context.EvcilHayvanlar
+                .FirstOrDefaultAsync(e => e.Id == id && e.SahipId == userId);
+
+            if (mevcutHayvan == null)
+            {
+                return NotFound();
+            }
+
+            ModelState.Remove(nameof(EvcilHayvan.SahipId));
+
+            if (ModelState.IsValid)
+            {
+                mevcutHayvan.Ad = guncelHayvan.Ad;
+                mevcutHayvan.Tur = guncelHayvan.Tur;
+                mevcutHayvan.Irk = guncelHayvan.Irk;
+                mevcutHayvan.Yas = guncelHayvan.Yas;
+                mevcutHayvan.Kilo = guncelHayvan.Kilo;
+                mevcutHayvan.DogumTarihi = guncelHayvan.DogumTarihi.HasValue
+                    ? DateTime.SpecifyKind(guncelHayvan.DogumTarihi.Value, DateTimeKind.Utc)
+                    : null;
+
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = "Evcil hayvan bilgileri güncellendi.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(guncelHayvan);
         }
 
         // SİLME İŞLEMİ (POST: /EvcilHayvanlar/Sil/5)

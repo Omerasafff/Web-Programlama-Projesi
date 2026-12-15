@@ -1,0 +1,117 @@
+﻿@model IEnumerable<VeterinerKlinikSistemi.Models.Randevu>
+
+@{
+    ViewData["Title"] = "Veteriner Randevu Paneli";
+    var vet = ViewBag.Veteriner as VeterinerKlinikSistemi.Models.Veteriner;
+    string? seciliDurum = ViewBag.SeciliDurum as string;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2>Veteriner Hekim Paneli</h2>
+        @if (vet != null)
+        {
+            <p class="text-muted mb-0"><strong>@vet.AdSoyad</strong> • @vet.UzmanlikAlani (@(vet.Klinik?.Ad ?? "-"))</p>
+        }
+    </div>
+</div>
+
+@if (ViewBag.HataMesaji != null)
+{
+    <div class="alert alert-danger">@ViewBag.HataMesaji</div>
+}
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+
+<form asp-action="Index" method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-4">
+        <label class="form-label">Duruma Göre Filtrele</label>
+        <select name="durum" class="form-select" onchange="this.form.submit()">
+            <option value="">-- Tüm Randevularım --</option>
+            <option value="Beklemede" selected="@(seciliDurum == "Beklemede")">Beklemede</option>
+            <option value="Onaylandı" selected="@(seciliDurum == "Onaylandı")">Onaylandı</option>
+            <option value="Tamamlandı" selected="@(seciliDurum == "Tamamlandı")">Tamamlandı</option>
+            <option value="Reddedildi" selected="@(seciliDurum == "Reddedildi")">Reddedildi</option>
+        </select>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Tarih & Saat</th>
+                <th>Hasta (Evcil Hayvan)</th>
+                <th>Hizmet</th>
+                <th>Sahip Notu</th>
+                <th>Durum</th>
+                <th style="width: 340px;">Muayene Notu & İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">Size ait randevu kaydı bulunmuyor.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var r in Model)
+                {
+                    string rozet = r.Durum switch
+                    {
+                        "Onaylandı" => "bg-success",
+                        "Tamamlandı" => "bg-primary",
+                        "Reddedildi" or "İptal Edildi" => "bg-danger",
+                        _ => "bg-warning text-dark"
+                    };
+
+                    <tr>
+                        <td><strong>@r.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</strong></td>
+                        <td>
+                            <strong>@(r.EvcilHayvan?.Ad ?? "-")</strong><br />
+                            <small class="text-muted">@(r.EvcilHayvan?.Tur) - @(r.EvcilHayvan?.Irk) (@(r.EvcilHayvan?.Kilo) kg)</small>
+                        </td>
+                        <td>@(r.Hizmet?.Ad ?? "-") (@(r.Hizmet?.SüreDakika) dk)</td>
+                        <td><small>@(string.IsNullOrWhiteSpace(r.Notlar) ? "-" : r.Notlar)</small></td>
+                        <td><span class="badge @rozet">@r.Durum</span></td>
+                        <td>
+                            @if (r.Durum == "Beklemede")
+                            {
+                                <div class="d-flex gap-1 mb-2">
+                                    <form asp-action="DurumGuncelle" method="post">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="yeniDurum" value="Onaylandı" />
+                                        <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                    </form>
+                                    <form asp-action="DurumGuncelle" method="post">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="yeniDurum" value="Reddedildi" />
+                                        <button type="submit" class="btn btn-sm btn-danger">Reddet</button>
+                                    </form>
+                                </div>
+                            }
+
+                            @if (r.Durum == "Onaylandı" || r.Durum == "Tamamlandı")
+                            {
+                                <form asp-action="MuayeneNotuKaydet" method="post">
+                                    <input type="hidden" name="id" value="@r.Id" />
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" name="muayeneNotu" value="@r.MuayeneNotu"
+                                               class="form-control" placeholder="Muayene notu giriniz..." required />
+                                        <button type="submit" class="btn btn-primary">
+                                            @(r.Durum == "Tamamlandı" ? "Notu Güncelle" : "Tamamla & Kaydet")
+                                        </button>
+                                    </div>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
