@@ -1,31 +1,198 @@
-html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+:root {
+    --vet-primary: #0f766e;
+    --vet-primary-dark: #115e59;
+    --vet-primary-light: #ccfbf1;
+    --vet-accent: #0d9488;
+    --vet-bg: #f4f7f9;
+    --vet-surface: #ffffff;
+    --vet-text: #1e293b;
+    --vet-muted: #64748b;
+    --vet-border: #e2e8f0;
 }
 
 body {
-  margin-bottom: 60px;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--vet-bg);
+    color: var(--vet-text);
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.text-teal {
+    color: var(--vet-primary) !important;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+/* Navbar */
+.vet-navbar {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--vet-border);
+    padding: 0.75rem 0;
+}
+
+.brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--vet-primary), var(--vet-accent));
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    box-shadow: 0 4px 10px rgba(15, 118, 110, 0.25);
+}
+
+.vet-navbar .nav-link {
+    font-weight: 500;
+    font-size: 0.93rem;
+    color: #334155;
+    padding: 0.45rem 0.85rem;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+    .vet-navbar .nav-link:hover {
+        color: var(--vet-primary);
+        background-color: #f0fdfa;
+    }
+
+.admin-dropdown-btn {
+    background-color: #f0fdfa;
+    color: var(--vet-primary) !important;
+    font-weight: 600 !important;
+    border: 1px solid #99f6e4;
+}
+
+.user-pill {
+    background-color: #f1f5f9;
+    color: #334155;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--vet-border);
+}
+
+/* Butonlar */
+.btn-teal, .btn-primary {
+    background-color: var(--vet-primary);
+    border-color: var(--vet-primary);
+    color: #fff;
+    font-weight: 600;
+    border-radius: 10px;
+    transition: all 0.2s ease;
+}
+
+    .btn-teal:hover, .btn-primary:hover {
+        background-color: var(--vet-primary-dark);
+        border-color: var(--vet-primary-dark);
+        color: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+    }
+
+.btn-outline-teal {
+    border: 1.5px solid var(--vet-primary);
+    color: var(--vet-primary);
+    font-weight: 600;
+}
+
+    .btn-outline-teal:hover {
+        background-color: var(--vet-primary);
+        color: #fff;
+    }
+
+/* Kartlar */
+.card {
+    background: var(--vet-surface);
+    border: 1px solid var(--vet-border);
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+/* Tablolar (Tum CRUD ve Listeleme Sayfalari Icin) */
+.table {
+    background: var(--vet-surface);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    border: 1px solid var(--vet-border);
+}
+
+    .table thead th {
+        background-color: #f8fafc;
+        color: #475569;
+        font-weight: 700;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-bottom: 1px solid var(--vet-border);
+        padding: 0.95rem 1rem;
+    }
+
+    .table tbody td {
+        padding: 0.9rem 1rem;
+        vertical-align: middle;
+        border-color: #f1f5f9;
+    }
+
+    .table tbody tr:hover {
+        background-color: #f0fdfa;
+    }
+
+/* Formlar */
+.form-control, .form-select {
+    border-radius: 10px;
+    border: 1.5px solid var(--vet-border);
+    padding: 0.6rem 0.9rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--vet-primary);
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+    }
+
+/* Hero Alani */
+.vet-hero {
+    background: linear-gradient(135deg, #0f766e 0%, #115e59 60%, #134e4a 100%);
+    border-radius: 24px;
+    color: #fff;
+    padding: 3.5rem 2.5rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 40px rgba(15, 118, 110, 0.2);
+}
+
+.vet-hero-badge {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.feature-icon-box {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background-color: #f0fdfa;
+    color: var(--vet-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+/* Footer */
+.vet-footer {
+    background: #ffffff;
+    border-top: 1px solid var(--vet-border);
 }

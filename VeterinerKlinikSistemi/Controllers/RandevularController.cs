@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikSistemi.Data;
-using VeterinerKlinikSistemi.Models;
+using VeterinerKlinikSistemi.Services;
 
 namespace VeterinerKlinikSistemi.Controllers
 {
@@ -12,11 +12,16 @@ namespace VeterinerKlinikSistemi.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<IdentityUser> _userManager;
+        private readonly IKlinikServisi _klinikServisi;
 
-        public RandevularController(ApplicationDbContext context, UserManager<IdentityUser> userManager)
+        public RandevularController(
+            ApplicationDbContext context,
+            UserManager<IdentityUser> userManager,
+            IKlinikServisi klinikServisi)
         {
             _context = context;
             _userManager = userManager;
+            _klinikServisi = klinikServisi;
         }
 
         // ÜYENİN KENDİ RANDEVULARI (GET: /Randevular/Randevularim)
@@ -55,7 +60,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return View();
         }
 
-        // RANDEVU ALMA İŞLEMİ (POST: /Randevular/RandevuAl)
+        // RANDEVU ALMA İŞLEMİ (POST: /Randevular/RandevuAl) -> Ortak Servis Katmanını Kullanır
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RandevuAl(int evcilHayvanId, int veterinerId, int hizmetId, DateTime tarih, TimeSpan saat, string? notlar)
@@ -63,106 +68,18 @@ namespace VeterinerKlinikSistemi.Controllers
             var userId = _userManager.GetUserId(User);
             if (string.IsNullOrEmpty(userId)) return Challenge();
 
-            // 1. Evcil hayvan gerçekten bu üyeye mi ait?
-            var hayvan = await _context.EvcilHayvanlar
-                .FirstOrDefaultAsync(e => e.Id == evcilHayvanId && e.SahipId == userId);
-
-            if (hayvan == null)
-            {
-                ModelState.AddModelError("", "Geçersiz evcil hayvan seçimi.");
-                await DropdownlariDoldur(userId);
-                return View();
-            }
-
-            // 2. Geçmiş tarih/saat kontrolü
             DateTime secilenZaman = tarih.Date.Add(saat);
-            if (secilenZaman <= DateTime.Now)
+            var sonuc = await _klinikServisi.RandevuOlusturAsync(
+                userId, evcilHayvanId, veterinerId, hizmetId, secilenZaman, notlar);
+
+            if (!sonuc.Basarili)
             {
-                ModelState.AddModelError("", "Geçmiş bir tarih veya saate randevu alınamaz.");
+                ModelState.AddModelError("", sonuc.Mesaj);
                 await DropdownlariDoldur(userId);
                 return View();
             }
 
-            var hizmet = await _context.Hizmetler.FindAsync(hizmetId);
-            if (hizmet == null)
-            {
-                ModelState.AddModelError("", "Seçilen hizmet bulunamadı.");
-                await DropdownlariDoldur(userId);
-                return View();
-            }
-
-            // 3. Seçilen veteriner bu hizmeti veriyor mu?
-            bool hizmetVeriyorMu = await _context.VeterinerHizmetler
-                .AnyAsync(vh => vh.VeterinerId == veterinerId && vh.HizmetId == hizmetId);
-
-            if (!hizmetVeriyorMu)
-            {
-                ModelState.AddModelError("", "Seçtiğiniz veteriner bu hizmeti vermemektedir.");
-                await DropdownlariDoldur(userId);
-                return View();
-            }
-
-            // 4. Veterinerin çalışma saatleri (müsaitlik) içinde mi?
-            DayOfWeek secilenGun = secilenZaman.DayOfWeek;
-            TimeSpan baslangicSaati = secilenZaman.TimeOfDay;
-            TimeSpan bitisSaati = baslangicSaati.Add(TimeSpan.FromMinutes(hizmet.SüreDakika));
-
-            bool musaitMi = await _context.VeterinerMusaitlikler.AnyAsync(m =>
-                m.VeterinerId == veterinerId &&
-                m.Gun == secilenGun &&
-                baslangicSaati >= m.BaslangicSaati &&
-                bitisSaati <= m.BitisSaati);
-
-            if (!musaitMi)
-            {
-                ModelState.AddModelError("", "Seçtiğiniz gün ve saat aralığı veterinerin çalışma saatleri dışındadır.");
-                await DropdownlariDoldur(userId);
-                return View();
-            }
-
-            // 5. Aynı veterinerin o saat aralığında çakışan başka randevusu var mı?
-            DateTime gunBasiUtc = DateTime.SpecifyKind(tarih.Date, DateTimeKind.Utc);
-            DateTime gunSonuUtc = gunBasiUtc.AddDays(1);
-
-            var oGunkuRandevular = await _context.Randevular
-                .Include(r => r.Hizmet)
-                .Where(r => r.VeterinerId == veterinerId &&
-                            r.Durum != "İptal Edildi" &&
-                            r.RandevuTarihi >= gunBasiUtc &&
-                            r.RandevuTarihi < gunSonuUtc)
-                .ToListAsync();
-
-            bool cakismaVar = oGunkuRandevular.Any(r =>
-            {
-                TimeSpan mevcutBaslangic = r.RandevuTarihi.TimeOfDay;
-                int mevcutSure = r.Hizmet?.SüreDakika ?? 30;
-                TimeSpan mevcutBitis = mevcutBaslangic.Add(TimeSpan.FromMinutes(mevcutSure));
-
-                return baslangicSaati < mevcutBitis && bitisSaati > mevcutBaslangic;
-            });
-
-            if (cakismaVar)
-            {
-                ModelState.AddModelError("", "Seçilen saat aralığında veterinerin başka bir randevusu bulunuyor. Lütfen farklı bir saat seçin.");
-                await DropdownlariDoldur(userId);
-                return View();
-            }
-
-            // Tüm kontroller geçti -> Randevuyu kaydet
-            var yeniRandevu = new Randevu
-            {
-                EvcilHayvanId = evcilHayvanId,
-                VeterinerId = veterinerId,
-                HizmetId = hizmetId,
-                RandevuTarihi = DateTime.SpecifyKind(secilenZaman, DateTimeKind.Utc),
-                Durum = "Beklemede",
-                Notlar = notlar
-            };
-
-            _context.Randevular.Add(yeniRandevu);
-            await _context.SaveChangesAsync();
-
-            TempData["Basari"] = "Randevunuz başarıyla oluşturuldu.";
+            TempData["Basari"] = sonuc.Mesaj;
             return RedirectToAction(nameof(Randevularim));
         }
 
@@ -185,6 +102,7 @@ namespace VeterinerKlinikSistemi.Controllers
 
             return RedirectToAction(nameof(Randevularim));
         }
+
         // ADMIN: TÜM RANDEVULARI LİSTELEME VE FİLTRELEME (GET: /Randevular/Yonetim)
         [Authorize(Roles = "Admin")]
         [HttpGet]
@@ -211,7 +129,6 @@ namespace VeterinerKlinikSistemi.Controllers
                 .OrderByDescending(r => r.RandevuTarihi)
                 .ToListAsync();
 
-            // Randevu sahibi kullanıcıların e-postalarını tek sorguda sözlüğe al
             ViewBag.KullaniciEpostalari = await _context.Users
                 .ToDictionaryAsync(u => u.Id, u => u.Email ?? u.UserName ?? "-");
 
@@ -244,7 +161,8 @@ namespace VeterinerKlinikSistemi.Controllers
             TempData["Basari"] = $"#{randevu.Id} numaralı randevunun durumu '{yeniDurum}' olarak güncellendi.";
             return RedirectToAction(nameof(Yonetim), new { durum, veterinerId });
         }
-        // AJAX: SEÇİLEN KLİNİĞİN VETERİNERLERİNİ GETİR (GET: /Randevular/KlinigeGoreVeterinerler?klinikId=1)
+
+        // AJAX: SEÇİLEN KLİNİĞİN VETERİNERLERİNİ GETİR
         [HttpGet]
         public async Task<IActionResult> KlinigeGoreVeterinerler(int klinikId)
         {
@@ -262,7 +180,7 @@ namespace VeterinerKlinikSistemi.Controllers
             return Json(veterinerler);
         }
 
-        // AJAX: SEÇİLEN VETERİNERİN HİZMETLERİNİ VE ÇALIŞMA SAATLERİNİ GETİR (GET: /Randevular/VeterinerBilgileriGetir?veterinerId=1)
+        // AJAX: SEÇİLEN VETERİNERİN HİZMETLERİNİ VE ÇALIŞMA SAATLERİNİ GETİR
         [HttpGet]
         public async Task<IActionResult> VeterinerBilgileriGetir(int veterinerId)
         {
@@ -287,7 +205,6 @@ namespace VeterinerKlinikSistemi.Controllers
                 _ => gun.ToString()
             };
 
-            // Sadece bu veterinerin verdiği hizmetler
             var hizmetler = veteriner.VeterinerHizmetler
                 .Where(vh => vh.Hizmet != null)
                 .Select(vh => new
@@ -300,7 +217,6 @@ namespace VeterinerKlinikSistemi.Controllers
                 .OrderBy(h => h.ad)
                 .ToList();
 
-            // Pazartesi'den Pazar'a sıralı çalışma saatleri
             var musaitlikler = veteriner.Musaitlikler
                 .OrderBy(m => m.Gun == DayOfWeek.Sunday ? 7 : (int)m.Gun)
                 .ThenBy(m => m.BaslangicSaati)
