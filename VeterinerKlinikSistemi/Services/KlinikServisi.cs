@@ -356,9 +356,9 @@ namespace VeterinerKlinikSistemi.Services
 
         public async Task<EvcilHayvanAsiGecmisiYanitDto?> HayvanAdiylaAsiTakvimiGetirAsync(string sahipUserId, string hayvanAdi)
         {
-            string aranan = hayvanAdi.Trim().ToLower();
+            string aranan = hayvanAdi.Trim();
             var hayvan = await _context.EvcilHayvanlar
-                .FirstOrDefaultAsync(e => e.SahipId == sahipUserId && e.Ad.ToLower() == aranan);
+                .FirstOrDefaultAsync(e => e.SahipId == sahipUserId && EF.Functions.ILike(e.Ad, aranan));
 
             if (hayvan == null) return null;
 

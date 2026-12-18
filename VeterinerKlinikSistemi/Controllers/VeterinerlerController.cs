@@ -84,11 +84,18 @@ namespace VeterinerKlinikSistemi.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Sil(int id)
         {
+            if (await _context.Randevular.AnyAsync(r => r.VeterinerId == id))
+            {
+                TempData["Hata"] = "Randevu kaydı bulunan veteriner hekim silinemez.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var veteriner = await _context.Veterinerler.FindAsync(id);
             if (veteriner != null)
             {
                 _context.Veterinerler.Remove(veteriner);
                 await _context.SaveChangesAsync();
+                TempData["Basari"] = "Veteriner hekim silindi.";
             }
             return RedirectToAction(nameof(Index));
         }

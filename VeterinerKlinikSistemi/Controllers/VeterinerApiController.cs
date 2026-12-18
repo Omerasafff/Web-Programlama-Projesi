@@ -74,20 +74,27 @@ namespace VeterinerKlinikSistemi.Controllers
 
         // 4. EVCİL HAYVANIN AŞI GEÇMİŞİ VE TAKVİMİ
         // GET /api/evcil-hayvanlar/1/asilar
+        // 4. EVCİL HAYVANIN AŞI GEÇMİŞİ VE TAKVİMİ (Yetki Korumalı)
+        // GET /api/evcil-hayvanlar/1/asilar
+        [Authorize]
         [HttpGet("evcil-hayvanlar/{hayvanId:int}/asilar")]
         [ProducesResponseType(typeof(EvcilHayvanAsiGecmisiYanitDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<EvcilHayvanAsiGecmisiYanitDto>> HayvanAsilariGetir(int hayvanId)
         {
-            var sonuc = await _klinikServisi.HayvanAsiTakvimiGetirAsync(hayvanId);
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            bool yetkiliRol = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+            var sonuc = await _klinikServisi.HayvanAsiTakvimiGetirAsync(hayvanId, yetkiliRol ? null : userId);
             if (sonuc == null)
             {
-                return NotFound(new { mesaj = $"{hayvanId} numaralı evcil hayvan bulunamadı." });
+                return NotFound(new { mesaj = $"{hayvanId} numaralı evcil hayvan bulunamadı veya bu kayda erişim yetkiniz yok." });
             }
 
             return Ok(sonuc);
         }
-
         // 5. YENİ RANDEVU OLUŞTURMA (201 Created / 400 Bad Request)
         // POST /api/randevular
         [Authorize]

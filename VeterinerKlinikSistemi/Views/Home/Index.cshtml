@@ -1,8 +1,9 @@
 ﻿@{
     ViewData["Title"] = "Ana Sayfa";
+    var sonBekleyenler = ViewBag.SonBekleyenler as List<Randevu> ?? new();
 }
 
-<section class="vet-hero mb-5">
+<section class="vet-hero mb-4">
     <div class="row align-items-center g-4">
         <div class="col-lg-8">
             <span class="vet-hero-badge mb-3">
@@ -30,6 +31,67 @@
         </div>
     </div>
 </section>
+
+<!-- Canlı Sistem İstatistikleri -->
+<section class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-center p-3 h-100">
+            <div class="text-teal fs-2 fw-bold">@ViewBag.ToplamKlinik</div>
+            <div class="text-muted small fw-semibold">Aktif Klinik</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-center p-3 h-100">
+            <div class="text-teal fs-2 fw-bold">@ViewBag.ToplamVeteriner</div>
+            <div class="text-muted small fw-semibold">Uzman Veteriner</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-center p-3 h-100">
+            <div class="text-teal fs-2 fw-bold">@ViewBag.ToplamHizmet</div>
+            <div class="text-muted small fw-semibold">Klinik Hizmeti</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-center p-3 h-100">
+            <div class="text-teal fs-2 fw-bold">@ViewBag.ToplamRandevu</div>
+            <div class="text-muted small fw-semibold">Toplam Randevu</div>
+        </div>
+    </div>
+</section>
+
+@if (User.IsInRole("Admin") && sonBekleyenler.Any())
+{
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-warning-subtle d-flex justify-content-between align-items-center">
+            <span class="fw-bold"><i class="bi bi-hourglass-split me-2"></i>Onay Bekleyen Son Randevular (@ViewBag.BekleyenRandevu)</span>
+            <a asp-controller="Randevular" asp-action="Yonetim" asp-route-durum="Beklemede" class="btn btn-sm btn-dark">Tümünü Yönet</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tarih & Saat</th>
+                        <th>Evcil Hayvan</th>
+                        <th>Veteriner</th>
+                        <th>Hizmet</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in sonBekleyenler)
+                    {
+                        <tr>
+                            <td><strong>@r.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</strong></td>
+                            <td>@(r.EvcilHayvan?.Ad ?? "-")</td>
+                            <td>@(r.Veteriner?.AdSoyad ?? "-")</td>
+                            <td>@(r.Hizmet?.Ad ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
 
 <section class="row g-4 mb-4">
     <div class="col-md-4">

@@ -13,64 +13,73 @@
 {
     <div class="alert alert-success">@TempData["Basari"]</div>
 }
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
 
-<table class="table table-bordered table-striped align-middle">
-    <thead class="table-dark">
-        <tr>
-            <th>Tarih & Saat</th>
-            <th>Evcil Hayvan</th>
-            <th>Klinik</th>
-            <th>Veteriner</th>
-            <th>Hizmet</th>
-            <th>Ücret</th>
-            <th>Durum</th>
-            <th style="width: 110px;">İşlem</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (!Model.Any())
-        {
+<div class="table-responsive">
+    <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
             <tr>
-                <td colspan="8" class="text-center text-muted py-3">
-                    Henüz alınmış bir randevunuz bulunmuyor.
-                </td>
+                <th>Tarih & Saat</th>
+                <th>Evcil Hayvan</th>
+                <th>Klinik / Veteriner</th>
+                <th>Hizmet</th>
+                <th>Ücret</th>
+                <th>Muayene Notu</th>
+                <th>Durum</th>
+                <th style="width: 110px;">İşlem</th>
             </tr>
-        }
-        else
-        {
-            @foreach (var r in Model)
+        </thead>
+        <tbody>
+            @if (!Model.Any())
             {
-                string rozet = r.Durum switch
-                {
-                    "Onaylandı" => "bg-success",
-                    "Tamamlandı" => "bg-primary",
-                    "İptal Edildi" => "bg-danger",
-                    _ => "bg-warning text-dark"
-                };
-
                 <tr>
-                    <td><strong>@r.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</strong></td>
-                    <td>@(r.EvcilHayvan?.Ad ?? "-")</td>
-                    <td>@(r.Veteriner?.Klinik?.Ad ?? "-")</td>
-                    <td>@(r.Veteriner?.AdSoyad ?? "-")</td>
-                    <td>@(r.Hizmet?.Ad ?? "-")</td>
-                    <td>@(r.Hizmet != null ? r.Hizmet.Ucret.ToString("N2") + " ₺" : "-")</td>
-                    <td><span class="badge @rozet">@r.Durum</span></td>
-                    <td>
-                        @if (r.Durum == "Beklemede" || r.Durum == "Onaylandı")
-                        {
-                            <form asp-action="IptalEt" asp-route-id="@r.Id" method="post" class="d-inline"
-                                  onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
-                            </form>
-                        }
-                        else
-                        {
-                            <span class="text-muted">-</span>
-                        }
+                    <td colspan="8" class="text-center text-muted py-3">
+                        Henüz alınmış bir randevunuz bulunmuyor.
                     </td>
                 </tr>
             }
-        }
-    </tbody>
-</table>
+            else
+            {
+                @foreach (var r in Model)
+                {
+                    string rozet = r.Durum switch
+                    {
+                        "Onaylandı" => "bg-success",
+                        "Tamamlandı" => "bg-primary",
+                        "Reddedildi" or "İptal Edildi" => "bg-danger",
+                        _ => "bg-warning text-dark"
+                    };
+
+                    <tr>
+                        <td><strong>@r.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</strong></td>
+                        <td>@(r.EvcilHayvan?.Ad ?? "-")</td>
+                        <td>
+                            @(r.Veteriner?.AdSoyad ?? "-")<br />
+                            <small class="text-muted">@(r.Veteriner?.Klinik?.Ad ?? "-")</small>
+                        </td>
+                        <td>@(r.Hizmet?.Ad ?? "-")</td>
+                        <td>@(r.Hizmet != null ? r.Hizmet.Ucret.ToString("N2") + " ₺" : "-")</td>
+                        <td><small>@(string.IsNullOrWhiteSpace(r.MuayeneNotu) ? "-" : r.MuayeneNotu)</small></td>
+                        <td><span class="badge @rozet">@r.Durum</span></td>
+                        <td>
+                            @if (r.Durum == "Beklemede" || r.Durum == "Onaylandı")
+                            {
+                                <form asp-action="IptalEt" asp-route-id="@r.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

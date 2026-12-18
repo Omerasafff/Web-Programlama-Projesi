@@ -9,33 +9,50 @@
     <a asp-action="Ekle" class="btn btn-primary">+ Yeni Hizmet Ekle</a>
 </div>
 
-<table class="table table-bordered table-striped align-middle">
-    <thead class="table-dark">
-        <tr>
-            <th>Hizmet Adı</th>
-            <th>Açıklama</th>
-            <th>Ücret</th>
-            <th>Süre</th>
-            <th style="width: 180px;">İşlemler</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var hizmet in Model)
-        {
-            <tr>
-                <td>@hizmet.Ad</td>
-                <td>@(hizmet.Aciklama ?? "-")</td>
-                <td>@hizmet.Ucret.ToString("N2") ₺</td>
-                <td>@hizmet.SüreDakika dk</td>
-                <td>
-                    <a asp-action="Duzenle" asp-route-id="@hizmet.Id" class="btn btn-sm btn-warning">Düzenle</a>
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Basari"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["Hata"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
 
-                    <form asp-action="Sil" asp-route-id="@hizmet.Id" method="post" class="d-inline"
-                          onsubmit="return confirm('Bu hizmeti silmek istediğinize emin misiniz?');">
-                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
-                    </form>
-                </td>
+<div class="table-responsive">
+    <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Hizmet Adı</th>
+                <th>Açıklama</th>
+                <th>Ücret</th>
+                <th>Süre</th>
+                <th style="width: 180px;">İşlemler</th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var hizmet in Model)
+            {
+                <tr>
+                    <td>@hizmet.Ad</td>
+                    <td>@(hizmet.Aciklama ?? "-")</td>
+                    <td>@hizmet.Ucret.ToString("N2") ₺</td>
+                    <td>@hizmet.SüreDakika dk</td>
+                    <td class="text-nowrap">
+                        <a asp-action="Duzenle" asp-route-id="@hizmet.Id" class="btn btn-sm btn-warning">Düzenle</a>
+
+                        <form asp-action="Sil" asp-route-id="@hizmet.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu hizmeti silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

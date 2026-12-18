@@ -79,7 +79,10 @@ namespace VeterinerKlinikSistemi.Controllers
             {
                 return Forbid();
             }
-
+            if (asiKaydi.SonrakiTarih.HasValue && asiKaydi.SonrakiTarih.Value.Date < asiKaydi.UygulamaTarihi.Date)
+            {
+                ModelState.AddModelError(nameof(AsiKaydi.SonrakiTarih), "Sonraki doz tarihi, uygulama tarihinden önce olamaz.");
+            }
             if (ModelState.IsValid)
             {
                 asiKaydi.UygulamaTarihi = DateTime.SpecifyKind(asiKaydi.UygulamaTarihi, DateTimeKind.Utc);
@@ -134,7 +137,10 @@ namespace VeterinerKlinikSistemi.Controllers
                 .AnyAsync(e => e.Id == guncelKayit.EvcilHayvanId && e.SahipId == userId);
 
             if (!yeniHayvanSahibiMi) return Forbid();
-
+            if (guncelKayit.SonrakiTarih.HasValue && guncelKayit.SonrakiTarih.Value.Date < guncelKayit.UygulamaTarihi.Date)
+            {
+                ModelState.AddModelError(nameof(AsiKaydi.SonrakiTarih), "Sonraki doz tarihi, uygulama tarihinden önce olamaz.");
+            }
             if (ModelState.IsValid)
             {
                 mevcutKayit.EvcilHayvanId = guncelKayit.EvcilHayvanId;

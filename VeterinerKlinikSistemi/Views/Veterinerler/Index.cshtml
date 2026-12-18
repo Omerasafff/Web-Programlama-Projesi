@@ -9,37 +9,54 @@
     <a asp-action="Ekle" class="btn btn-primary">+ Yeni Veteriner Ekle</a>
 </div>
 
-<table class="table table-bordered table-striped align-middle">
-    <thead class="table-dark">
-        <tr>
-            <th>Ad Soyad</th>
-            <th>Uzmanlık Alanı</th>
-            <th>Bağlı Klinik</th>
-            <th>Telefon</th>
-            <th>E-posta</th>
-            <th style="width: 310px;">İşlemler</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var veteriner in Model)
-        {
-            <tr>
-                <td>@veteriner.AdSoyad</td>
-                <td>@veteriner.UzmanlikAlani</td>
-                <td>@(veteriner.Klinik?.Ad ?? "-")</td>
-                <td>@(veteriner.Telefon ?? "-")</td>
-                <td>@veteriner.Eposta</td>
-                <td>
-                    <a asp-action="Hizmetler" asp-route-id="@veteriner.Id" class="btn btn-sm btn-info text-white">Hizmetler</a>
-                    <a asp-action="Musaitlikler" asp-route-id="@veteriner.Id" class="btn btn-sm btn-secondary">Müsaitlik</a>
-                    <a asp-action="Duzenle" asp-route-id="@veteriner.Id" class="btn btn-sm btn-warning">Düzenle</a>
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Basari"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["Hata"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
 
-                    <form asp-action="Sil" asp-route-id="@veteriner.Id" method="post" class="d-inline"
-                          onsubmit="return confirm('Bu veterineri silmek istediğinize emin misiniz?');">
-                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
-                    </form>
-                </td>
+<div class="table-responsive">
+    <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Ad Soyad</th>
+                <th>Uzmanlık Alanı</th>
+                <th>Bağlı Klinik</th>
+                <th>Telefon</th>
+                <th>E-posta</th>
+                <th style="width: 310px;">İşlemler</th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var veteriner in Model)
+            {
+                <tr>
+                    <td>@veteriner.AdSoyad</td>
+                    <td>@veteriner.UzmanlikAlani</td>
+                    <td>@(veteriner.Klinik?.Ad ?? "-")</td>
+                    <td>@(veteriner.Telefon ?? "-")</td>
+                    <td>@veteriner.Eposta</td>
+                    <td class="text-nowrap">
+                        <a asp-action="Hizmetler" asp-route-id="@veteriner.Id" class="btn btn-sm btn-info text-white">Hizmetler</a>
+                        <a asp-action="Musaitlikler" asp-route-id="@veteriner.Id" class="btn btn-sm btn-secondary">Müsaitlik</a>
+                        <a asp-action="Duzenle" asp-route-id="@veteriner.Id" class="btn btn-sm btn-warning">Düzenle</a>
+
+                        <form asp-action="Sil" asp-route-id="@veteriner.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu veterineri silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

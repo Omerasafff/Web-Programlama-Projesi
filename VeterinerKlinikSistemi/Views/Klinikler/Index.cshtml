@@ -1,5 +1,4 @@
-﻿
-@model IEnumerable<VeterinerKlinikSistemi.Models.Klinik>
+﻿@model IEnumerable<VeterinerKlinikSistemi.Models.Klinik>
 
 @{
     ViewData["Title"] = "Klinikler";
@@ -10,35 +9,50 @@
     <a asp-action="Ekle" class="btn btn-primary">+ Yeni Klinik Ekle</a>
 </div>
 
-<table class="table table-bordered table-striped align-middle">
-    <thead class="table-dark">
-        <tr>
-            <th>Klinik Adı</th>
-            <th>Adres</th>
-            <th>Telefon</th>
-            <th>Çalışma Saatleri</th>
-            <th style="width: 180px;">İşlemler</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var klinik in Model)
-        {
-            <tr>
-                <td>@klinik.Ad</td>
-                <td>@klinik.Adres</td>
-                <td>@(klinik.Telefon ?? "-")</td>
-                <td>@klinik.AcilisSaati.ToString(@"hh\:mm") - @klinik.KapanisSaati.ToString(@"hh\:mm")</td>
-                <td>
-                    <!-- Düzenle butonu GET isteğiyle id'yi gönderir -->
-                    <a asp-action="Duzenle" asp-route-id="@klinik.Id" class="btn btn-sm btn-warning">Düzenle</a>
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Basari"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["Hata"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
 
-                    <!-- Silme işlemi güvenlik için POST formuyla yapılır -->
-                    <form asp-action="Sil" asp-route-id="@klinik.Id" method="post" class="d-inline"
-                          onsubmit="return confirm('Bu kliniği silmek istediğinize emin misiniz?');">
-                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
-                    </form>
-                </td>
+<div class="table-responsive">
+    <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Klinik Adı</th>
+                <th>Adres</th>
+                <th>Telefon</th>
+                <th>Çalışma Saatleri</th>
+                <th style="width: 180px;">İşlemler</th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var klinik in Model)
+            {
+                <tr>
+                    <td>@klinik.Ad</td>
+                    <td>@klinik.Adres</td>
+                    <td>@(klinik.Telefon ?? "-")</td>
+                    <td>@klinik.AcilisSaati.ToString(@"hh\:mm") - @klinik.KapanisSaati.ToString(@"hh\:mm")</td>
+                    <td class="text-nowrap">
+                        <a asp-action="Duzenle" asp-route-id="@klinik.Id" class="btn btn-sm btn-warning">Düzenle</a>
+
+                        <form asp-action="Sil" asp-route-id="@klinik.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu kliniği silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

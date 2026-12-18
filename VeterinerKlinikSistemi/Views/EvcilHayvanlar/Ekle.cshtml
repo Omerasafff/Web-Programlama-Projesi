@@ -34,8 +34,8 @@
 
             <div class="row">
                 <div class="col-md-4 mb-3">
-                    <label asp-for="Yas" class="form-label">Yaş (0-10)</label>
-                    <input asp-for="Yas" type="number" min="0" max="10" class="form-control" />
+                    <label asp-for="Yas" class="form-label">Yaş (0-40)</label>
+                    <input asp-for="Yas" type="number" min="0" max="40" class="form-control" />
                     <span asp-validation-for="Yas" class="text-danger"></span>
                 </div>
 
@@ -57,3 +57,6 @@
         </form>
     </div>
 </div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

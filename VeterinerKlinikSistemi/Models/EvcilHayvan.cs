@@ -6,8 +6,8 @@ namespace VeterinerKlinikSistemi.Models
         public int Id { get; set; }
         [Required,MaxLength(150)]
         public string Ad {  get; set; }=string.Empty;
-        [ Range(0,10)]//negatıf yas kontrolu ıcın koydum bunu.
-        public int Yas { get; set; } 
+        [Range(0, 40, ErrorMessage = "Yaş 0 ile 40 arasında olmalıdır.")]
+        public int Yas { get; set; }
         [Required, MaxLength(150)]
         public string Tur { get; set; } = string.Empty;
         [Required, MaxLength(150)]

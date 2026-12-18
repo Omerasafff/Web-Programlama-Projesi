@@ -14,55 +14,63 @@
 
 @if (TempData["Basari"] != null)
 {
-    <div class="alert alert-success">@TempData["Basari"]</div>
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Basari"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
 }
 @if (TempData["Hata"] != null)
 {
-    <div class="alert alert-danger">@TempData["Hata"]</div>
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["Hata"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
 }
 
-<table class="table table-bordered table-striped align-middle">
-    <thead class="table-dark">
-        <tr>
-            <th>Adı</th>
-            <th>Tür</th>
-            <th>Irk</th>
-            <th>Yaş</th>
-            <th>Kilo (kg)</th>
-            <th>Doğum Tarihi</th>
-            <th style="width: 100px;">İşlem</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (!Model.Any())
-        {
+<div class="table-responsive">
+    <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
             <tr>
-                <td colspan="7" class="text-center text-muted py-3">
-                    Henüz kayıtlı evcil hayvanınız yok. Randevu alabilmek için önce ekleyin.
-                </td>
+                <th>Adı</th>
+                <th>Tür</th>
+                <th>Irk</th>
+                <th>Yaş</th>
+                <th>Kilo (kg)</th>
+                <th>Doğum Tarihi</th>
+                <th style="width: 220px;">İşlemler</th>
             </tr>
-        }
-        else
-        {
-            @foreach (var hayvan in Model)
+        </thead>
+        <tbody>
+            @if (!Model.Any())
             {
                 <tr>
-                    <td><strong>@hayvan.Ad</strong></td>
-                    <td>@hayvan.Tur</td>
-                    <td>@hayvan.Irk</td>
-                    <td>@hayvan.Yas</td>
-                    <td>@hayvan.Kilo</td>
-                    <td>@(hayvan.DogumTarihi.HasValue ? hayvan.DogumTarihi.Value.ToString("dd.MM.yyyy") : "-")</td>
-                    <td>
-                        <a asp-action="Duzenle" asp-route-id="@hayvan.Id" class="btn btn-sm btn-warning me-1">Düzenle</a>
-                        <a asp-controller="AsiKayitlari" asp-action="Index" asp-route-hayvanId="@hayvan.Id" class="btn btn-sm btn-info text-dark me-1">Aşılar</a>
-                        <form asp-action="Sil" asp-route-id="@hayvan.Id" method="post" class="d-inline"
-                              onsubmit="return confirm('Bu evcil hayvanı silmek istediğinize emin misiniz?');">
-                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
-                        </form>
+                    <td colspan="7" class="text-center text-muted py-3">
+                        Henüz kayıtlı evcil hayvanınız yok. Randevu alabilmek için önce ekleyin.
                     </td>
                 </tr>
             }
-        }
-    </tbody>
-</table>
+            else
+            {
+                @foreach (var hayvan in Model)
+                {
+                    <tr>
+                        <td><strong>@hayvan.Ad</strong></td>
+                        <td>@hayvan.Tur</td>
+                        <td>@hayvan.Irk</td>
+                        <td>@hayvan.Yas</td>
+                        <td>@hayvan.Kilo</td>
+                        <td>@(hayvan.DogumTarihi.HasValue ? hayvan.DogumTarihi.Value.ToString("dd.MM.yyyy") : "-")</td>
+                        <td class="text-nowrap">
+                            <a asp-action="Duzenle" asp-route-id="@hayvan.Id" class="btn btn-sm btn-warning me-1">Düzenle</a>
+                            <a asp-controller="AsiKayitlari" asp-action="Index" asp-route-hayvanId="@hayvan.Id" class="btn btn-sm btn-info text-dark me-1">Aşılar</a>
+                            <form asp-action="Sil" asp-route-id="@hayvan.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Bu evcil hayvanı silmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

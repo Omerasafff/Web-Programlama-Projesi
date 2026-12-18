@@ -145,7 +145,8 @@ namespace VeterinerKlinikSistemi.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DurumGuncelle(int id, string yeniDurum, string? durum, int? veterinerId)
         {
-            var gecerliDurumlar = new[] { "Beklemede", "Onaylandı", "Tamamlandı", "İptal Edildi" };
+
+            var gecerliDurumlar = new[] { "Beklemede", "Onaylandı", "Tamamlandı", "Reddedildi", "İptal Edildi" };
             if (!gecerliDurumlar.Contains(yeniDurum))
             {
                 TempData["Hata"] = "Geçersiz randevu durumu.";
@@ -159,6 +160,22 @@ namespace VeterinerKlinikSistemi.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Basari"] = $"#{randevu.Id} numaralı randevunun durumu '{yeniDurum}' olarak güncellendi.";
+            return RedirectToAction(nameof(Yonetim), new { durum, veterinerId });
+        }
+        // ADMIN: RANDEVU SİLME (POST: /Randevular/Sil)
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Sil(int id, string? durum, int? veterinerId)
+        {
+            var randevu = await _context.Randevular.FindAsync(id);
+            if (randevu != null)
+            {
+                _context.Randevular.Remove(randevu);
+                await _context.SaveChangesAsync();
+                TempData["Basari"] = $"#{id} numaralı randevu silindi.";
+            }
+
             return RedirectToAction(nameof(Yonetim), new { durum, veterinerId });
         }
 
